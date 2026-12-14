@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灭火器材分类练习</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5fa;color:#182943;font:16px/1.6 system-ui,sans-serif}
+main{max-width:650px;margin:4vh auto;padding:16px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:22px}h1:before{content:"";display:inline-block;width:6px;height:21px;vertical-align:-3px;background:#ff7449;border-radius:5px;margin-right:10px}
+section{background:white;border-radius:22px;padding:clamp(16px,5vw,32px);box-shadow:0 10px 35px #2039580d}
+button{font:inherit;cursor:pointer;border:1px solid #dae2ee;border-radius:12px;padding:10px 16px;background:white;color:inherit}
+button:enabled:hover{border-color:#3567dd;background:#edf4ff;color:#184dbf}
+button:disabled{cursor:default}nav button:disabled,#retry:disabled{opacity:.45}
+#next{background:#235bd3;color:white}small,aside{color:#63748d;font-size:14px}
+progress{width:100%;height:7px;border:0;border-radius:9px;overflow:hidden;accent-color:#2863df}
+progress::-webkit-progress-bar{background:#eaf0f8}progress::-webkit-progress-value{background:#2863df}
+h2{font-size:23px;margin:20px 0 4px}p{margin:0 0 16px;color:#596a83}
+#options button{display:flex;align-items:center;gap:14px;margin:10px 0;width:100%;text-align:left}
+b{background:#eef3fb;color:#365892;width:30px;text-align:center;border-radius:8px;line-height:30px}
+.good{background:#e8faf2;color:#09734d;border-color:#48b88b}.bad{background:#fff0ee;color:#bc3426;border-color:#ec9287}
+strong{margin-left:auto}#feedback{margin:16px 0;font-size:15px}
+aside{margin-top:17px;text-align:center}footer{margin-top:16px}footer button,header button{font-size:14px;padding:7px 12px}
+</style>
+<main>
+<header><h1>灭火器材分类练习</h1><button id="shuffle">随机重练</button></header>
+<section>
+<header><small id="count"></small><small id="stats"></small></header>
+<progress id="bar"></progress>
+<h2 id="question"></h2><p id="hint">按原图分类，该场景对应哪种灭火器材？</p>
+<div id="options"></div><div id="feedback" role="status"></div>
+<nav><button id="prev">上一题</button><button id="next">下一题</button></nav>
+</section>
+<footer><button id="reset">顺序重练</button><button id="retry">错题重练</button></footer>
+<aside>仅供记忆原图分类，不能作为现场灭火指南。<br>遇到火灾请优先撤离至安全处并报警。</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const names=['二氧化碳灭火器','干粉灭火器','沙桶','水基灭火器','泡沫灭火器']
+const scenes=['固态化工品起火','金属钠起火','液态化工品起火','贵重设备非电起火','木材起火','房子电线起火','空调起火','重要档案起火','烟花爆竹运输车起火','电焊引发保温材料起火','烟花爆竹店起火','高压电柜起火','制冷设备氨制冷剂泄露起火','危化设备亚硝酸盐泄露起火','大型粮库散装小麦堆起火','船舶机舱柴油桶阀门松动泄露起火','大型物流中转站分拣区起火']
+const key=[0,2,1,0,3,1,0,0,0,0,1,1,0,2,3,4,1]
+const all=scenes.map((_,i)=>i)
+let list,pos,answers,mode
+function start(ids,label){list=ids;mode=label;pos=0;answers={};render()}
+function wrong(){return list.filter(i=>i in answers&&answers[i]!==key[i])}
+function render(){
+ const n=list.length,i=list[pos],done=Object.keys(answers).length,errors=wrong().length,end=pos===n
+ $('count').textContent=mode+' · '+(end?'已完成':(pos+1)+' / '+n+' · 单选')
+ $('stats').textContent='答对 '+(done-errors)+'　答错 '+errors
+ $('bar').max=n;$('bar').value=done
+ $('retry').disabled=!errors;$('retry').textContent='错题重练（'+errors+'）'
+ $('prev').disabled=!pos;$('prev').textContent=end?'回看答案':'上一题'
+ $('next').disabled=!end&&!(i in answers)
+ $('next').textContent=end?'再练一遍':pos===n-1?'查看成绩':'下一题'
+ $('options').replaceChildren()
+ $('question').textContent=end?'正确率 '+Math.round(100*(n-errors)/n)+'%':scenes[i]
+ $('hint').hidden=end
+ $('feedback').textContent=''
+ if(end){$('feedback').textContent=errors?'本轮错了 '+errors+' 题，可点击「错题重练」巩固。':'全部答对！';return}
+ const a=answers[i],k=key[i]
+ names.forEach((name,j)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML='<b>'+'ABCDE'[j]+'</b>'+name
+ btn.disabled=a!==undefined
+ if(btn.disabled&&(j===k||j===a)){
+ btn.className=j===k?'good':'bad'
+ btn.innerHTML+='<strong>'+(j===k?'✓':'✕')+'</strong>'
+ }
+ btn.onclick=()=>{answers[i]=j;render()}
+ $('options').append(btn)
+ })
+ if(a!==undefined)$('feedback').textContent=(a===k?'回答正确！':'回答错误。')+' 原图分类为'+names[k]+({14:'（原图备注：水枪）',16:'（原图备注：移动拖车式干粉灭火器）'}[i]||'')+'。'
+}
+$('prev').onclick=()=>{pos--;render()}
+$('next').onclick=()=>{if(pos===list.length)return start(list,mode);pos++;render()}
+$('retry').onclick=()=>start(wrong(),'错题')
+$('reset').onclick=()=>start(all,'顺序')
+$('shuffle').onclick=()=>{
+ const ids=all.slice()
+ for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ start(ids,'随机')
+}
+start(all,'顺序')
+</script></html>
